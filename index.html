@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Dames de traverse</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Dames de traverse, une variante du jeu de dames avec force, mouvement, dé et jokers. Règles illustrées, parties contre le programme et replay.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
+<style>
+:root{--red:#c42d1c;--dark:#9a2114;--ink:#24100c;--sky:#7fd6ff;--or:#ffc24a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;background:var(--red);color:#fff;font:16px/1.45 Jost,Futura,"Century Gothic",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:12px max(3vw,16px);max-width:1320px;margin:auto}
+h1{margin:0 auto 0 0;font-size:clamp(26px,3.4vw,36px);line-height:1.05;font-weight:700}
+h2{margin:0;font-size:26px;line-height:1.15}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{font:600 15px/1.2 Jost,Futura,sans-serif;min-height:44px;border-radius:8px;border:0;padding:6px 12px;cursor:pointer;background:var(--dark);color:#fff;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.plein,nav a[aria-current]{background:#fff;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+nav a{font:600 16px Jost,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;background:var(--dark);color:#fff;text-decoration:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:0 max(3vw,16px) 20px;max-width:1320px;margin:auto;align-items:start}
+#board{width:100%;max-width:calc(100vh - 100px);min-width:280px;aspect-ratio:1;justify-self:center;display:block;touch-action:manipulation;user-select:none;cursor:pointer}
+#board text{font-family:Jost,Futura,sans-serif}
+aside>section{display:flex;flex-direction:column;gap:8px}
+aside>section[hidden]{display:none}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.small{font-size:14px}
+.top{display:flex;gap:14px;align-items:center}
+.die{flex:none;width:62px;height:62px}
+.qui{font-size:22px;font-weight:600;line-height:1.2}
+.dit{min-height:6.2em}
+.calc{background:var(--dark);border-radius:8px;padding:8px 12px;min-height:66px}
+.calc b{display:block;font-size:22px;line-height:1.2}
+.calc span{font-size:14px}
+.jok{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;font-size:15px}
+.jok div{display:flex;gap:4px;align-items:center}
+.jok u{width:13px;height:19px;border:2px solid #fff;border-radius:3px}.jok u.f{background:#fff}
+ol.hist{margin:0;padding:6px 10px 6px 34px;background:var(--dark);border-radius:8px;height:170px;overflow:auto;font-size:14px}
+#liste{background:var(--dark);border-radius:8px;padding:6px;max-height:230px;overflow:auto;display:flex;flex-direction:column}
+#liste h3{margin:6px 6px 2px;font-size:14px;font-weight:600;color:var(--or)}
+#liste button{justify-content:flex-start;text-align:left;font-weight:500;font-size:14px;min-height:38px;background:none}
+#liste button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#liste p{margin:6px;font-size:14px}
+input[type=range]{width:100%;height:32px;accent-color:#fff;margin:0}
+.txt{white-space:pre-line;font-size:17px}
+.demo{background:var(--dark);border-radius:8px;padding:10px 12px}
+.demo b{display:block;font-size:22px}
+table{border-collapse:separate;border-spacing:3px;width:100%;font-size:14px;text-align:center}
+th{font-weight:500;line-height:1.15}td{border-radius:5px;padding:7px 2px;font-weight:600;color:var(--ink);background:#fff}
+td.w{background:var(--sky)}td.l{background:#ffb3a6}th:first-child{text-align:left}
+dialog{border:0;border-radius:12px;padding:18px;max-width:min(420px,92vw);color:var(--ink);font:16px Jost,sans-serif}
+dialog::backdrop{background:#0008}
+dialog input{width:100%;font:16px Jost,sans-serif;padding:10px;border:2px solid var(--ink);border-radius:8px;margin:10px 0}
+dialog menu{display:flex;flex-direction:row-reverse;gap:8px;padding:0;margin:8px 0 0}
+dialog button{background:#eee;color:var(--ink)}dialog button.plein{background:var(--red);color:#fff}
+footer{max-width:1320px;margin:auto;padding:0 max(3vw,16px) 16px;font-size:13px;opacity:.85}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}#board{max-width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><h1>Dames de traverse</h1>
+<nav aria-label="Modes"><a href="#regles" id="t-regles">Explication des règles</a><a href="#partie" id="t-partie">Partie</a><a href="#replay" id="t-replay">Replay</a></nav></header>
+<main>
+<svg id="board" viewBox="-14 -14 828 828" role="img" aria-label="Plateau de jeu"></svg>
+<aside>
+<section id="p-regles" hidden>
+  <div class="small" id="r-num"></div>
+  <h2 id="r-titre"></h2>
+  <p class="txt" id="r-txt"></p>
+  <div class="demo" id="r-demo" hidden><span id="r-dit"></span><b id="r-calc"></b><span class="small" id="r-detail"></span></div>
+  <div id="r-table" hidden></div>
+  <div class="row"><button id="r-revoir">Revoir l’animation</button></div>
+  <div class="row"><button class="plein" id="r-prec">Précédent</button><button class="plein" id="r-suiv">Suivant</button></div>
+</section>
+<section id="p-partie" hidden>
+  <div id="pi"></div>
+  <div class="row"><button class="plein" id="p-prog">Laisser le programme jouer ce tour</button></div>
+  <div class="row"><button id="p-annule">Annuler le dernier coup</button><button id="p-new">Nouvelle partie</button></div>
+  <div class="small">Le programme joue toujours pour :</div>
+  <div class="row"><button id="p-a1"></button><button id="p-a-1"></button></div>
+  <div class="row"><button class="vit"></button><button id="p-ind"></button></div>
+  <ol class="hist" id="p-hist" aria-label="Coups joués"></ol>
+</section>
+<section id="p-replay" hidden>
+  <div id="liste" aria-label="Parties enregistrées"></div>
+  <div class="row"><button class="plein" id="v-garde">Garder</button><button id="v-nom">Renommer</button></div>
+  <div class="row"><button id="v-export">Exporter</button><button id="v-import">Importer</button><input type="file" id="v-file" accept=".json,application/json" multiple hidden></div>
+  <div id="vi"></div>
+  <input type="range" id="v-pos" min="0" max="1" value="0" aria-label="Tour affiché">
+  <div class="row"><button class="plein" id="v-prec">Précédent</button><button class="plein" id="v-lire">Lecture</button><button class="plein" id="v-suiv">Suivant</button></div>
+  <div class="row"><button class="vit"></button></div>
+</section>
+</aside>
+</main>
+<footer>Les parties sont enregistrées dans ce navigateur : les 10 dernières, plus celles que tu choisis de garder. « Exporter » en fait un fichier, que le programme Python sait aussi relire.</footer>
+<dialog id="dlg"><form method="dialog"><p id="dlg-txt" style="margin:0"></p><input id="dlg-in" maxlength="60" autocomplete="off"><menu><button class="plein" value="ok">OK</button><button value="non" formnovalidate>Annuler</button></menu></form></dialog>
+
+<script>
+// Moteur du jeu (identique à la page de simulation et au programme Python)
+// Case = rangée*8+colonne, blancs en bas (rangée 0). Valeur = camp (+1/-1) * catégorie (1, 2, 3). Force = FO[catégorie], mouvement = 4 - catégorie.
+const DIR=[[1,0],[0,1],[0,-1],[-1,0]];
+const FO=[0,1,3,5];
+const DEF={front:0,free:0};
+const nm=q=>'abcdefgh'[q&7]+((q>>3)+1);
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function setup(o){const b=Array(64).fill(0);for(let r=0;r<3;r++)for(let c=0;c<8;c++){const k=o.front?3-r:r+1;if((r+c)%2==0)b[r*8+c]=k;if((7-r+c)%2==0)b[(7-r)*8+c]=-k}return b}
+function moves(b,from,o){
+  const v=b[from],s=Math.sign(v),k0=Math.abs(v),F=FO[k0],M=4-k0,cost={[from]:0},par={},q=[from],out=[];
+  for(let i=0;i<q.length;i++){const p=q[i],u=cost[p];
+    for(const[dr,dc]of DIR){let r=(p>>3)+dr,c=(p&7)+dc;
+      while(r>=0&&r<8&&c>=0&&c<8&&b[r*8+c]*s>0&&r*8+c!==from){r+=dr;c+=dc}
+      if(r<0||r>7||c<0||c>7)continue;
+      const n=r*8+c;if(n===from)continue;
+      if(!b[n]){if(u<M&&!(n in cost)){cost[n]=u+1;par[n]=p;q.push(n);out.push({from,to:n,cost:u+1})}}
+      else{const k=u+(o.free?0:1);if(k<=M)out.push({from,to:n,cost:k,last:p,left:M-k+1,val:F+M-k+1,def:FO[Math.abs(b[n])]})}
+    }}
+  for(const m of out)m.par=par;
+  return out}
+function path(m){const a=[m.to];let p=m.last!==undefined?m.last:m.par[m.to];while(p!==undefined){a.unshift(p);p=p===m.from?undefined:m.par[p]}return a}
+const result=m=>m.last===undefined?'move':m.val>m.def?'win':m.val===m.def?'tie':'lose';
+// Renvoie [plateau, case du pion qui sort du tour vainqueur ou déplacé]. Un défenseur qui gagne ne bouge pas.
+function apply(b,m,o){const n=b.slice(),R=result(m);
+  if(R==='move'||R==='win'){n[m.to]=n[m.from];n[m.from]=0;return[n,m.to]}
+  if(R==='tie'){const x=n[m.from];n[m.from]=0;n[m.last]=x;return[n,m.last]}
+  n[m.from]=0;return[n,m.to]}
+function winner(n,sq){const v=n[sq];if(v>0&&sq>55)return 1;if(v<0&&sq<8)return-1;let w=0,k=0;for(const x of n){if(x>0)w++;else if(x<0)k++}return w?k?0:1:-1}
+function score(b){let t=0;for(let i=0;i<64;i++){const v=b[i];if(v>0){const a=i>>3;t+=10+a*a*.25}else if(v<0){const a=7-(i>>3);t-=10+a*a*.25}}return t}
+const JC=5;
+function allMoves(b,s,o){const L=[[],[],[]];for(let i=0;i<64;i++)if(b[i]*s>0)L[Math.abs(b[i])-1].push(...moves(b,i,o));return L}
+const present=(b,s)=>[1,2,3].map(k=>b.includes(k*s));
+function reply(b,s,jk,o){ // espérance du score (vue de -s) quand s répond au mieux
+  const L=allMoves(b,s,o),stat=score(b)*-s,best=L.map(a=>{let m=1e9;for(const x of a){const[n,q]=apply(b,x,o),w=winner(n,q);const v=w?(w===s?-1000:1000):score(n)*-s;if(v<m)m=v}return m});
+  const has=present(b,s);let t=0,c=0;for(let d=0;d<3;d++){if(!has[d])continue;c++;let m=best[d];if(jk)for(let e=0;e<3;e++)if(e!==d)m=Math.min(m,best[e]+JC);t+=m>1e8?stat:m}
+  return t/c}
+function choose(b,s,die,jk,o,R){
+  const L=allMoves(b,s,o);let best=null,bv=-1e9;
+  for(let c=1;c<4;c++){const joker=c!==die;if(joker&&!jk[s>0?0:1])continue;
+    for(const m of L[c-1]){const[n,q]=apply(b,m,o),w=winner(n,q);
+      let v=w?(w===s?1000:-1000):reply(n,-s,jk[s>0?1:0],o);v+=R()*2-(joker?JC:0);
+      if(v>bv){bv=v;best={m,joker,cat:c}}}}
+  return best}
+function turn(st,o,R){// dé à 6 faces : 1-2, 3-4, 5-6 donnent la catégorie 1, 2, 3
+  // et on relance si le camp n'a plus de pion de cette catégorie
+  const s=st.s,has=present(st.b,s),rel=[];let face;while(!has[Math.ceil((face=1+Math.floor(R()*6))/2)-1])rel.push(face);
+  const die=Math.ceil(face/2),x=choose(st.b,s,die,st.j,o,R);return{...step(st,o,s,die,x),face,rel}}
+function step(st,o,s,die,x){
+  if(!x)return{st,s,die,pass:1,next:{...st,s:-s},w:0};
+  const{m,joker,cat}=x,[b,q]=apply(st.b,m,o),ids=apply(st.ids.map((v,i)=>v),m,o)[0],j=st.j.slice();if(joker)j[s>0?0:1]--;
+  return{st,s,die,m,joker,cat,R:result(m),path:path(m),next:{b,ids,j,s:-s},w:winner(b,q)}}
+function start(b){let k=0;return{b,ids:b.map(v=>v?++k:0),j:[4,4],s:1}}
+
+</script>
+<script>
+{
+// ------------------------------------------------------------ réglages
+const $=id=>document.getElementById(id);
+const O=DEF,JK=4,RECENTES=10,CLE='dames-de-traverse',NOM={1:'Blanc','-1':'Noir'};
+const CIEL='#7fd6ff',ORANGE='#ffc24a',INK='#24100c';
+const VITESSES=[['lente',1.7],['normale',1],['rapide',.45]];
+const lent=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pl=(n,m)=>n+' '+m+(n>1?'s':'');
+const cat=f=>Math.ceil(f/2);
+const sq=t=>'abcdefgh'.indexOf(t[0])+8*(t[1]-1);
+const entre=(a,b)=>{const d=(a>>3)===(b>>3)?Math.sign(b-a):Math.sign(b-a)*8,o=[];for(let q=a+d;q!==b;q+=d)o.push(q);return o};
+const lire=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let reg=lire(CLE+'-reglages',{});if(typeof reg!=='object'||!reg)reg={};
+let vit=[0,1,2].includes(reg.vitesse)?reg.vitesse:1,indices=reg.indices!==false,jeton=0,mode=null,chiffres=true;
+const K=()=>VITESSES[vit][1];
+const dors=ms=>new Promise(r=>setTimeout(r,ms));
+const pause=async(ms,T)=>{await dors(ms*K());return T===jeton};
+const stop=()=>{jeton++;lecture=false};
+
+// ------------------------------------------------------------ un tour de jeu
+function Tour(b,j,s,face,m,joker,auto,rel){
+  const t={b,j,s,face,cat:cat(face),m,joker:!!joker,auto:!!auto,rel:rel||[],aj:j.slice()};
+  if(!m){t.R='pass';t.path=[];t.after=b;t.w=0}
+  else{t.R=result(m);t.path=path(m);const[n,q]=apply(b,m,O);t.after=n;t.w=winner(n,q);if(joker)t.aj[s>0?0:1]--}
+  return t}
+function texte(t){
+  const de=`Le dé fait ${t.face}`,pre=t.rel.length?`Dé relancé après ${t.rel.join(', ')} : ${NOM[t.s]} n’a plus de pion correspondant. `:'';
+  if(t.R==='pass')return pre+`${de} (force ${FO[t.cat]}). ${NOM[t.s]} passe son tour.`;
+  const k=Math.abs(t.b[t.m.from]),p=t.path,saut=p.slice(1).reduce((a,q,i)=>a+entre(p[i],q).length,0),avant=t.m.cost-(t.R!=='move'?1:0);
+  let s=pre+(t.joker?`${de} (force ${FO[t.cat]}), mais ${NOM[t.s]} dépense un joker pour jouer la force ${FO[k]}. `:`${de} : force ${FO[t.cat]}. `);
+  s+=p.map(nm).join(' → ')+' : '+(t.R==='move'?pl(avant,'point')+' de mouvement':avant?'attaque après '+pl(avant,'point')+' de mouvement':'attaque au contact');
+  if(saut)s+=`, ${pl(saut,'pion')} ami${saut>1?'s':''} sauté${saut>1?'s':''} sans frais`;
+  s+='. '+{move:'',win:'L’attaquant mange le défenseur et prend sa place. ',tie:`Égalité : l’attaquant s’arrête devant, en ${nm(t.m.last)}. `,lose:'L’attaquant est mangé, le défenseur ne bouge pas. '}[t.R];
+  return s+(t.w?`${NOM[t.w]} gagne la partie.`:'')}
+function calcul(t){
+  if(!t||t.R==='pass'||t.R==='move')return['',''];const m=t.m;
+  return[`${m.val} ${{win:'>',tie:'=',lose:'<'}[t.R]} ${m.def}`,`Force ${FO[Math.abs(t.b[m.from])]} + ${pl(m.left,'mouvement')} restant${m.left>1?'s':''}, contre ${m.def}`]}
+function resume(t,n){
+  const d=`${NOM[t.s]}, dé ${t.face}${t.joker?', joker':''} : `;
+  return d+(t.R==='pass'?'passe':`${nm(t.m.from)} → ${nm(t.m.to)}`+{move:'',win:', mange',tie:', égalité',lose:', perdu'}[t.R]+(t.w?', victoire':''))}
+
+// ------------------------------------------------------------ parties et enregistrement
+function nouvellePartie(){const d=new Date(),z=n=>String(n).padStart(2,'0');
+  return{id:`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}-${Math.floor(Math.random()*4096).toString(16).padStart(3,'0')}`,date:d.getTime()/1000,nom:'',gardee:false,jokers:JK,tours:[]}}
+const dernier=g=>g.tours[g.tours.length-1];
+const etat=g=>{const t=dernier(g);return t?[t.after,t.aj,-t.s]:[setup(O),[g.jokers,g.jokers],1]};
+const gagnant=g=>g.tours.length?dernier(g).w:0;
+// Même format que le programme Python (version 2) : un fichier exporté s'ouvre dans les deux.
+const versJSON=g=>({version:2,jokers:g.jokers,id:g.id,date:g.date,nom:g.nom,gardee:g.gardee,
+  tours:g.tours.map(t=>({de:t.face,coup:t.m?[t.m.from,t.m.to,t.m.last??null]:null,joker:t.joker,auto:t.auto,relances:t.rel}))});
+function depuisJSON(d){
+  if(!d||!Array.isArray(d.tours)||typeof d.id!=='string')throw Error('format');
+  const g={id:d.id,date:+d.date||0,nom:String(d.nom||''),gardee:!!d.gardee,jokers:Number.isInteger(d.jokers)?d.jokers:5,tours:[]};
+  for(const x of d.tours){
+    const f=+x.de;if(!(f>=1&&f<=6))throw Error('dé');
+    const[b,j,s]=etat(g);let m=null;
+    if(x.coup){const[de,vers,avant]=x.coup;if(!(b[de]*s>0))throw Error('coup');
+      m=moves(b,de,O).find(c=>c.to===vers&&(c.last??null)===avant);if(!m)throw Error('coup')}
+    g.tours.push(Tour(b,j,s,f,m,!!x.joker,!!x.auto,(x.relances||[]).map(Number)));
+    if(g.tours[g.tours.length-1].w)break}
+  return g}
+const brut=()=>{const a=lire(CLE,[]);return Array.isArray(a)?a:[]};
+function parties(){const r=[];for(const d of brut()){try{r.push(depuisJSON(d))}catch(e){}}return r.sort((a,b)=>b.date-a.date)}
+function enregistrer(g){
+  let a=brut().filter(d=>d&&d.id!==g.id);if(g.tours.length||g.gardee)a.push(versJSON(g));
+  const trop=new Set(a.filter(d=>d&&!d.gardee).sort((x,y)=>y.date-x.date).slice(RECENTES).map(d=>d.id));
+  if(!ecrire(CLE,a.filter(d=>!trop.has(d.id))))message('Le navigateur refuse d’enregistrer les parties (navigation privée ou stockage plein).')}
+function message(t){const I=mode==='replay'?VI:PI;I.dit.textContent=t}
+
+// ------------------------------------------------------------ plateau
+const svg=$('board');let vue={b:setup(O)};
+const C=q=>[(q&7)*100+50,(7-(q>>3))*100+50];
+function piece(v,x,y,s=1,halo=false){
+  const k=Math.abs(v),R=36*s,h=(3+4.5*k)*s,w=v>0,[f,c,t]=w?['#fff6e6','#c2a983',INK]:['#231b1d','#75636a','#fff'];y-=h/2;let o='';
+  if(halo)o+=`<circle cx="${x}" cy="${y+h/2}" r="${R+8}" fill="${CIEL}"/>`;
+  o+=`<circle cx="${x}" cy="${y+h}" r="${R}" fill="${c}" stroke="#3b0d08" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${R}" fill="${f}" stroke="${c}" stroke-width="4"/>`;
+  o+=`<text x="${x}" y="${y+7*s}" font-size="${36*s}" font-weight="700" text-anchor="middle" fill="${t}">${FO[k]}</text>`;
+  const n=4-k;for(let i=0;i<n;i++)o+=`<circle cx="${x+(i-(n-1)/2)*12*s}" cy="${y+21*s}" r="${3.6*s}" fill="${t}"/>`;
+  return o}
+const pastille=(q,t,f)=>{const[x,y]=C(q);return`<circle cx="${x+31}" cy="${y-31}" r="17" fill="${f}" stroke="${INK}" stroke-width="1.5"/><text x="${x+31}" y="${y-23}" font-size="23" font-weight="700" text-anchor="middle" fill="${INK}">${t}</text>`};
+function dessiner(v){vue=v;const{b,tour,marques=[],halo=[],caches=[]}=v;
+  let h='<rect x="-14" y="-14" width="828" height="828" rx="10" fill="#3b0d08"/>';
+  for(let q=0;q<64;q++){const r=q>>3,c=q&7,x=c*100,y=(7-r)*100,f=(r+c)%2===0;
+    h+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${f?'#a4483a':'#f7d9c9'}"/><text x="${x+5}" y="${y+17}" font-size="15" fill="${f?'#f7d9c9':'#a4483a'}">${nm(q)}</text>`}
+  const tr=tour&&tour.path||[];
+  if(tr.length){h+=`<polyline points="${tr.map(q=>C(q).join(',')).join(' ')}" fill="none" stroke="${CIEL}" stroke-width="8" stroke-dasharray="16 10" stroke-linejoin="round"/>`;const[x,y]=C(tr[0]);h+=`<circle cx="${x}" cy="${y}" r="11" fill="${CIEL}"/>`}
+  b.forEach((p,q)=>{if(p&&!caches.includes(q))h+=piece(p,...C(q),1,halo.includes(q))});
+  if(chiffres){const combat=tour&&!['move','pass'].includes(tour.R);
+    for(let i=1;i<tr.length;i++){for(const q of entre(tr[i-1],tr[i]))h+=pastille(q,0,'#fff');if(!(combat&&i===tr.length-1))h+=pastille(tr[i],i,CIEL)}}
+  for(const[q,t,col]of marques){const[x,y]=C(q);
+    h+=t.length<3?`<circle cx="${x}" cy="${y}" r="21" fill="${col}" stroke="${INK}" stroke-width="2"/><text x="${x}" y="${y+9}" font-size="26" font-weight="700" text-anchor="middle" fill="${INK}">${t}</text>`
+      :`<rect x="${x-43}" y="${y+18}" width="86" height="30" rx="6" fill="${col}" stroke="${INK}" stroke-width="2"/><text x="${x}" y="${y+41}" font-size="23" font-weight="700" text-anchor="middle" fill="${INK}">${t.replace('<','&lt;').replace('>','&gt;')}</text>`}
+  svg.innerHTML=h+'<g id="mobile"></g>'}
+const poser=(v,x,y,s)=>{$('mobile').innerHTML=`<g transform="translate(${x} ${y}) scale(${s})">${piece(v,0,0)}</g>`};
+function glisser(v,a,b,T){return new Promise(res=>{
+  const loin=entre(a,b).length,d=lent?0:(260+loin*130)*K(),[ax,ay]=C(a),[bx,by]=C(b),t0=performance.now();
+  const f=now=>{if(T!==jeton)return res(false);const u=d?Math.min(1,(now-t0)/d):1,e=u*u*(3-2*u),s=1+(loin?.35:.06)*4*e*(1-e);
+    poser(v,ax+(bx-ax)*e,ay+(by-ay)*e,s);u<1?requestAnimationFrame(f):res(true)};requestAnimationFrame(f)})}
+async function animer(t,T,I){
+  if(t.R==='pass'){dessiner({b:t.after});return pause(900,T)}
+  const v=t.b[t.m.from],de=t.m.from;
+  dessiner({b:t.b,tour:t,halo:[de]});if(!await pause(600,T))return false;
+  dessiner({b:t.b,tour:t,caches:[de]});poser(v,...C(de),1);
+  const ch=t.R==='move'?t.path:t.path.slice(0,-1);
+  for(let i=1;i<ch.length;i++){if(!await glisser(v,ch[i-1],ch[i],T)||!await pause(60,T))return false}
+  if(t.R!=='move'){const a=ch[ch.length-1];
+    dessiner({b:t.b,tour:t,caches:[de],halo:[t.m.to]});poser(v,...C(a),1);if(I)montrerCalcul(I,calcul(t));if(!await pause(1200,T))return false;
+    if(t.R==='win'){dessiner({b:t.b,tour:t,caches:[de,t.m.to]});poser(v,...C(a),1);if(!await glisser(v,a,t.m.to,T))return false}
+    if(t.R==='lose'){dessiner({b:t.b,tour:t,caches:[de],halo:[t.m.to]});if(!await pause(400,T))return false}}
+  dessiner({b:t.after,tour:t});return true}
+function meilleurs(b,q){const r={};
+  for(const m of moves(b,q,O)){const l=r[m.to]||(r[m.to]=[]),v=m.val??-1;if(l.length&&v>(l[0].val??-1))l.length=0;if(!l.length||v===(l[0].val??-1))l.push(m)}return r}
+const marques=(c,col)=>Object.values(c).map(([m])=>{const R=result(m);
+  return R==='move'?[m.to,String(m.cost),col]:[m.to,`${m.val} ${{win:'>',tie:'=',lose:'<'}[R]} ${m.def}`,{win:col,tie:'#fff',lose:'#ffb3a6'}[R]]});
+svg.addEventListener('click',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*828-14,y=(e.clientY-r.top)/r.height*828-14,c=Math.floor(x/100),l=7-Math.floor(y/100);
+  if(c>=0&&c<8&&l>=0&&l<8)clic(l*8+c)});
+
+// ------------------------------------------------------------ panneau d'informations (dé, texte, combat, jokers)
+function Infos(el){
+  el.innerHTML='<div class="top"><svg class="die" viewBox="0 0 62 62" aria-label="Dé"></svg><div><div class="qui"></div><div class="small num"></div></div></div><p class="dit" aria-live="polite"></p><div class="calc"><b></b><span></span></div><div class="jok"></div>';
+  const q=s=>el.querySelector(s);return{die:q('.die'),qui:q('.qui'),num:q('.num'),dit:q('.dit'),calc:q('.calc b'),det:q('.calc span'),jok:q('.jok')}}
+const PI=Infos($('pi')),VI=Infos($('vi'));
+function face(I,n){const P={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[0,2],[2,0],[2,2]],5:[[0,0],[0,2],[1,1],[2,0],[2,2]],6:[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]]}[n]||[];
+  I.die.innerHTML='<rect x="2" y="2" width="58" height="58" rx="9" fill="#fff" stroke="#3b0d08" stroke-width="2.500"/>'+P.map(([x,y])=>`<circle cx="${16+x*15}" cy="${16+y*15}" r="5" fill="${INK}"/>`).join('');
+  I.die.setAttribute('aria-label',n?`Dé : ${n}`:'Dé')}
+function jokers(I,j,n){I.jok.innerHTML=['blancs','noirs'].map((c,k)=>`<div aria-label="${j[k]} jokers ${c}">Jokers ${c} ${Array.from({length:n},(_,i)=>`<u class="${i<j[k]?'f':''}"></u>`).join('')}</div>`).join('')}
+function dire(I,qui,num,dit,c=['','']){I.qui.textContent=qui;I.num.textContent=num;I.dit.textContent=dit;montrerCalcul(I,c)}
+function montrerCalcul(I,[a,b]){I.calc.textContent=a||'Pas de combat';I.det.textContent=b}
+async function lancerDe(I,f,rel,nom,T){
+  for(const x of rel||[]){if(!await lancerDe(I,x,[],'',T))return false;I.dit.textContent=`Le dé fait ${x}, mais ${nom} n’a plus de pion de force ${FO[cat(x)]} : on relance.`;if(!await pause(1300,T))return false}
+  for(let i=0;i<7;i++){face(I,1+(f+i)%6);if(!await pause(70,T))return false}face(I,f);return true}
+function majVitesse(){for(const b of document.querySelectorAll('.vit'))b.textContent=`Vitesse : ${VITESSES[vit][0]}`}
+for(const b of document.querySelectorAll('.vit'))b.onclick=()=>{vit=(vit+1)%3;reg.vitesse=vit;ecrire(CLE+'-reglages',reg);majVitesse()};
+
+// ------------------------------------------------------------ mode 1 : règles illustrées
+function demo(pions,de,vers,f,joker){const b=Array(64).fill(0);for(const p of pions.split(' '))b[sq(p.slice(2))]=(p[0]==='B'?1:-1)*+p[1];
+  return Tour(b,[JK,JK],1,f,moves(b,sq(de),O).find(m=>m.to===sq(vers)),joker)}
+const REGLES=[
+ ['But du jeu','Le plateau et la disposition sont ceux des dames, en 8 × 8 : 12 pions par camp, sur trois rangées.\n\nLe premier camp qui amène un pion sur la ligne du fond adverse gagne.',null],
+ ['Trois catégories de pions','Le chiffre d’un pion est sa force, les points sont ses mouvements.\n\n1re rangée, au fond : force 1, 3 mouvements.\n2e rangée : force 3, 2 mouvements.\n3e rangée, devant : force 5, 1 mouvement.\n\nUn pion garde sa catégorie toute la partie.',null],
+ ['Le dé','À chaque tour, on lance un dé à 6 faces. Il dit quels pions on peut jouer.\n\n1 ou 2 : force 1.\n3 ou 4 : force 3.\n5 ou 6 : force 5.\n\nSi on n’a plus aucun pion de cette force, on relance le dé.\n\nIci, le dé fait 4 : Blanc joue un de ses pions de force 3.',{de:4}],
+ ['Avancer et tourner','On se déplace en ligne droite, jamais en diagonale, et on peut tourner à angle droit. Avancer, reculer et aller sur les côtés sont permis. Chaque case coûte 1 point de mouvement.',demo('B1c3 N3g6','c3','d5',2)],
+ ['Sauter ses propres pions','Un pion ami sur la trajectoire est sauté sans dépenser de point, même s’il y en a plusieurs à la suite. On le saute tout droit : on ne tourne pas au-dessus de lui.',demo('B2c2 B3c3 B3c4 N2f7','c2','c6',4)],
+ ['Attaquer et gagner','L’attaque vaut la force du pion + ses points de mouvement restants avant d’arriver sur la case de l’adversaire. Il faut donc qu’il en reste au moins 1.\n\nSi l’attaque dépasse la force du défenseur, l’attaquant le mange et prend sa place. Une attaque termine le déplacement.',demo('B2d3 N2d5 N1g8','d3','d5',3)],
+ ['Faire égalité','Si les nombres sont égaux, personne n’est mangé. L’attaquant s’arrête devant le défenseur.',demo('B1d3 N2d5','d3','d5',1)],
+ ['Attaquer et perdre','Si le défenseur est plus fort, c’est l’attaquant qui est mangé. Le défenseur reste sur sa case.',demo('B2d3 B1f2 N3d5','d3','d5',4)],
+ ['Qui mange qui','Sur le plateau, le pion de force 3 en d4 peut attaquer quatre adversaires. Plus il attaque de près, plus il a de force.',{case:'d4',pions:'B2d4 N3d5 N3b4 N2f4 N1d2'}],
+ ['Dépenser un joker','Pour jouer une autre catégorie que celle du dé, on dépense un joker. Chaque joueur en a 4 pour toute la partie.\n\nIl est interdit de passer : on joue un pion à chaque tour.',demo('B1b2 B3d4 N1f7','d4','d5',2,true)],
+ ['Gagner la partie','Dès qu’un pion arrive sur la ligne du fond adverse, son camp gagne.\n\nUn camp qui n’a plus de pions a perdu.',demo('B2e6 N2c7 N1g8','e6','e8',3)]];
+let page=0;
+function tableau(){let h='<table><tr><th>Attaquant</th><th>contre 1</th><th>contre 3</th><th>contre 5</th></tr>';
+  for(const k of[1,2,3])for(let d=1;d<=4-k;d++){const a=FO[k]+(4-k)-(d-1);
+    h+=`<tr><th>Force ${FO[k]}, ${pl(d,'case')}</th>`+[1,3,5].map(f=>a>f?'<td class="w">Gagné</td>':a===f?'<td>Égalité</td>':'<td class="l">Perdu</td>').join('')+'</tr>'}
+  return h+'</table>'}
+function montrerPage(){stop();const[titre,txt,ill]=REGLES[page],estDemo=ill&&ill.path;
+  $('r-num').textContent=`Règle ${page+1} sur ${REGLES.length}`;$('r-titre').textContent=titre;$('r-txt').textContent=txt;
+  $('r-prec').disabled=page===0;$('r-suiv').disabled=page===REGLES.length-1;$('r-revoir').disabled=!estDemo;
+  $('r-demo').hidden=!estDemo;$('r-table').hidden=!(ill&&ill.case);
+  if(estDemo){$('r-dit').textContent=texte(ill);const[a,b]=calcul(ill);$('r-calc').textContent=a;$('r-detail').textContent=b;
+    const T=++jeton;dessiner({b:ill.b});pause(500,T).then(ok=>ok&&animer(ill,T))}
+  else if(!ill)dessiner({b:setup(O)});
+  else if(ill.de){const b=setup(O),c=cat(ill.de);dessiner({b,halo:b.map((v,q)=>v===c?q:-1).filter(q=>q>=0)})}
+  else{const b=Array(64).fill(0);for(const p of ill.pions.split(' '))b[sq(p.slice(2))]=(p[0]==='B'?1:-1)*+p[1];
+    const q=sq(ill.case);dessiner({b,marques:marques(meilleurs(b,q),CIEL),halo:[q]});$('r-table').innerHTML=tableau()}}
+const tourner=d=>{page=Math.min(Math.max(page+d,0),REGLES.length-1);montrerPage()};
+$('r-prec').onclick=()=>tourner(-1);$('r-suiv').onclick=()=>tourner(1);$('r-revoir').onclick=montrerPage;
+
+// ------------------------------------------------------------ mode 2 : partie
+let G=null,de=0,rel=[],phase='attente',auto={1:false,'-1':false},choix=null,cibles={},arrets=null,parJoker=false;
+function lancer(b,s){const ok=present(b,s),r=[];for(;;){const f=1+Math.floor(Math.random()*6);if(ok[cat(f)-1])return[f,r];r.push(f)}}
+function sauver(){enregistrer(G);ecrire(CLE+'-courante',G.id)}
+function reprendre(){
+  if(!G){const id=lire(CLE+'-courante',null),g=parties().find(p=>p.id===id);G=g&&!gagnant(g)?g:nouvellePartie();ecrire(CLE+'-courante',G.id)}
+  choix=null;arrets=null;$('p-hist').innerHTML='';G.tours.forEach((t,i)=>ajouter(t,i+1));tourSuivant()}
+function ajouter(t,n){const li=document.createElement('li');li.textContent=resume(t,n);$('p-hist').append(li);$('p-hist').scrollTop=1e9}
+function boutons(attente){
+  $('p-prog').disabled=!attente;$('p-annule').disabled=!(G.tours.length&&['choix','fini'].includes(phase));
+  for(const s of[1,-1]){const b=$('p-a'+s);b.textContent=`${NOM[s]} : ${auto[s]?'oui':'non'}`;b.className=auto[s]?'plein':'';b.setAttribute('aria-pressed',auto[s])}
+  $('p-ind').textContent=`Indications : ${indices?'oui':'non'}`;$('p-ind').className=indices?'plein':'';majVitesse()}
+async function tourSuivant(){const T=++jeton,[b,j,s]=etat(G);jokers(PI,j,G.jokers);
+  if(gagnant(G)){const t=dernier(G);phase='fini';face(PI,t.face);dessiner({b,tour:t});
+    dire(PI,`${NOM[gagnant(G)]} gagne`,pl(G.tours.length,'tour'),texte(t)+' La partie est enregistrée dans le Replay.',calcul(t));boutons(false);return}
+  phase='de';boutons(false);dessiner({b,tour:dernier(G)});
+  if(!de){[de,rel]=lancer(b,s);dire(PI,`${NOM[s]} joue`,`Tour ${G.tours.length+1}`,'Lancer du dé…');if(!await lancerDe(PI,de,rel,NOM[s],T))return}
+  face(PI,de);phase='choix';attendre();
+  if(auto[s]&&await pause(300,T))programme()}
+function attendre(){const[b,j,s]=etat(G),c=cat(de);choix=null;arrets=null;
+  let t=auto[s]?`Le dé fait ${de} : force ${FO[c]}. Le programme réfléchit…`:`Le dé fait ${de} : clique sur un de tes pions de force ${FO[c]}, ou laisse le programme jouer.`;
+  if(!auto[s]&&j[s>0?0:1]&&present(b,s).filter(Boolean).length>1)t+=' Une autre force coûte un joker.';
+  dire(PI,`${NOM[s]} joue`,`Tour ${G.tours.length+1}`,t);boutons(true);
+  dessiner({b,tour:dernier(G),halo:indices&&!auto[s]?b.map((v,q)=>v===s*c?q:-1).filter(q=>q>=0):[]})}
+function clic(q){
+  if(mode!=='partie'||phase!=='choix')return;const[b,j,s]=etat(G);if(auto[s])return;
+  if(arrets){const m=arrets.find(m=>m.last===q);m?jouer(m,parJoker):attendre();return}
+  if(choix!==null&&q in cibles){const l=cibles[q];
+    if(result(l[0])==='tie'&&l.length>1){arrets=l;PI.dit.textContent='Égalité : choisis la case où ton pion s’arrête.';dessiner({b,marques:l.map(m=>[m.last,'?',CIEL]),halo:[choix,q]})}
+    else jouer(l[0],parJoker);return}
+  if(choix!==null&&!indices&&b[q]*s<=0){PI.dit.textContent=`Ce pion ne peut pas aller en ${nm(q)}. Choisis une autre case ou un autre pion.`;return}
+  if(b[q]*s<=0||q===choix){attendre();return}
+  const k=Math.abs(b[q]);parJoker=k!==cat(de);
+  if(parJoker&&!j[s>0?0:1]){attendre();PI.dit.textContent=`Le dé demande la force ${FO[cat(de)]}, et tu n’as plus de joker.`;return}
+  choix=q;cibles=meilleurs(b,q);
+  PI.dit.textContent=(parJoker?`Ce pion est de force ${FO[k]} : le jouer dépense un joker. `:'')+'Clique sur la case d’arrivée.'+(indices?' Le chiffre est son coût, ou le résultat du combat.':'');
+  dessiner({b,marques:indices?marques(cibles,parJoker?ORANGE:CIEL):[],halo:[q]})}
+function programme(){if(phase!=='choix')return;const[b,j,s]=etat(G),r=choose(b,s,cat(de),j,O,Math.random);jouer(r.m,r.joker,true)}
+function jouer(m,joker,estAuto=false){
+  const[b,j,s]=etat(G),t=Tour(b,j,s,de,m,joker,estAuto,rel);G.tours.push(t);de=0;rel=[];phase='anim';sauver();ajouter(t,G.tours.length);boutons(false);
+  const T=++jeton;(async()=>{dire(PI,`${NOM[t.s]} joue`,`Tour ${G.tours.length}`,texte(t));jokers(PI,t.aj,G.jokers);
+    if(await animer(t,T,PI)&&await pause(estAuto?900:500,T))tourSuivant()})()}
+$('p-prog').onclick=programme;
+$('p-new').onclick=()=>{stop();G=nouvellePartie();ecrire(CLE+'-courante',G.id);de=0;rel=[];reprendre()};
+$('p-annule').onclick=()=>{if(!['choix','fini'].includes(phase)||!G.tours.length)return;stop();const t=G.tours.pop();de=t.face;rel=t.rel;auto={1:false,'-1':false};sauver();reprendre()};
+for(const s of[1,-1])$('p-a'+s).onclick=()=>{auto[s]=!auto[s];boutons(phase==='choix');
+  if(phase==='choix'&&etat(G)[2]===s){if(auto[s])programme();else{stop();attendre()}}};
+$('p-ind').onclick=()=>{indices=chiffres=!indices;reg.indices=indices;ecrire(CLE+'-reglages',reg);
+  if(phase==='choix'&&!auto[etat(G)[2]])attendre();else{dessiner(vue);boutons(phase==='choix')}};
+
+// ------------------------------------------------------------ mode 3 : replay
+let RG=null,pos=0,lecture=false,liste=[];
+function ouvrirReplay(id){
+  liste=parties();const g=liste.filter(p=>p.gardee),r=liste.filter(p=>!p.gardee),L=$('liste');L.innerHTML='';
+  const fmt=p=>new Date(p.date*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  for(const[titre,l]of[[`Parties gardées (${g.length})`,g],[`Dernières parties (${r.length} sur ${RECENTES})`,r]]){
+    const h=document.createElement('h3');h.textContent=titre;L.append(h);
+    for(const p of l){const b=document.createElement('button');b.textContent=`${p.nom?p.nom+', ':''}${fmt(p)}, ${pl(p.tours.length,'tour')}, ${gagnant(p)?NOM[gagnant(p)]+' gagne':'inachevée'}`;
+      b.dataset.id=p.id;b.onclick=()=>charger(p);L.append(b)}}
+  const p=liste.find(x=>x.id===id)||liste[0];
+  if(!p){RG=null;stop();dessiner({b:setup(O)});face(VI,0);jokers(VI,[JK,JK],JK);dire(VI,'Aucune partie','','Joue une partie : elle apparaîtra ici. Tu peux aussi importer une partie exportée.');
+    for(const i of['v-garde','v-nom','v-export','v-prec','v-lire','v-suiv','v-pos'])$(i).disabled=true;return}
+  charger(p,p.id===id?Math.min(pos,p.tours.length):0)}
+function charger(p,a=0){stop();RG=p;
+  for(const b of $('liste').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===p.id);
+  $('v-pos').max=p.tours.length;for(const i of['v-garde','v-export','v-lire','v-pos'])$(i).disabled=false;
+  $('v-garde').textContent=p.gardee?'Ne plus garder':'Garder';$('v-nom').disabled=!p.gardee;voir(a)}
+const titreTour=(t,p)=>`Tour ${p} sur ${RG.tours.length}, joué par ${t.auto?'le programme':'une personne'}`;
+function voir(p){pos=p;
+  if(p){const t=RG.tours[p-1];dessiner({b:t.after,tour:t});face(VI,t.face);jokers(VI,t.aj,RG.jokers);dire(VI,t.w?`${NOM[t.w]} gagne`:`${NOM[t.s]} joue`,titreTour(t,p),texte(t),calcul(t))}
+  else{dessiner({b:setup(O)});face(VI,0);jokers(VI,[RG.jokers,RG.jokers],RG.jokers);dire(VI,'Position de départ',pl(RG.tours.length,'tour'),'Appuie sur Lecture pour revoir la partie.')}
+  $('v-pos').value=p;majReplay()}
+function majReplay(){$('v-prec').disabled=pos<=0;$('v-suiv').disabled=pos>=RG.tours.length;$('v-lire').textContent=lecture?'Pause':'Lecture'}
+async function animerReplay(T){const t=RG.tours[pos];
+  dire(VI,`${NOM[t.s]} joue`,titreTour(t,pos+1),'Lancer du dé…');jokers(VI,t.j,RG.jokers);dessiner({b:t.b});
+  if(!await lancerDe(VI,t.face,t.rel,NOM[t.s],T))return false;VI.dit.textContent=texte(t);jokers(VI,t.aj,RG.jokers);
+  if(!await animer(t,T,VI))return false;voir(pos+1);return true}
+function pas(d){if(!RG)return;stop();if(d<0)voir(Math.max(0,pos-1));else if(pos<RG.tours.length){majReplay();animerReplay(++jeton)}}
+async function lire_(){if(!RG)return;if(lecture){stop();voir(pos);return}if(pos>=RG.tours.length)voir(0);
+  stop();lecture=true;majReplay();const T=++jeton;
+  while(pos<RG.tours.length){if(!await animerReplay(T)||!await pause(900,T))return}lecture=false;majReplay()}
+$('v-prec').onclick=()=>pas(-1);$('v-suiv').onclick=()=>pas(1);$('v-lire').onclick=lire_;
+$('v-pos').oninput=e=>{if(RG){stop();voir(+e.target.value)}};
+const dlg=$('dlg');
+function demander(txt,champ){return new Promise(res=>{$('dlg-txt').textContent=txt;const i=$('dlg-in');i.hidden=champ===null;i.value=champ??'';
+  dlg.returnValue='';dlg.onclose=()=>res(dlg.returnValue==='ok'?(champ===null?true:i.value.trim()):null);dlg.showModal();if(champ!==null)i.select()})}
+function majCourante(p){if(G&&G.id===p.id){G.gardee=p.gardee;G.nom=p.nom}}
+$('v-garde').onclick=async()=>{if(!RG)return;stop();const p=RG;
+  if(p.gardee){const plus=parties().filter(x=>!x.gardee&&x.date>p.date).length;
+    if(plus>=RECENTES&&!await demander(`Cette partie ne fait plus partie des ${RECENTES} dernières : elle sera supprimée. Continuer ?`,null))return;p.gardee=false}
+  else{const n=await demander('Nom de la partie (facultatif) :','');if(n===null)return;p.gardee=true;p.nom=n}
+  majCourante(p);enregistrer(p);ouvrirReplay(p.id)};
+$('v-nom').onclick=async()=>{if(!RG)return;const n=await demander('Nom de la partie :',RG.nom);if(n===null)return;RG.nom=n;majCourante(RG);enregistrer(RG);ouvrirReplay(RG.id)};
+$('v-export').onclick=()=>{if(!RG)return;const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(versJSON(RG))],{type:'application/json'}));a.download=RG.id+'.json';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('v-import').onclick=()=>$('v-file').click();
+$('v-file').onchange=async e=>{let ok=0,ko=0,id=null;
+  for(const f of e.target.files){try{const g=depuisJSON(JSON.parse(await f.text()));g.gardee=true;enregistrer(g);ok++;id=g.id}catch(x){ko++}}
+  e.target.value='';ouvrirReplay(id||(RG&&RG.id));
+  if(ok||ko)VI.dit.textContent=(ok?`${pl(ok,'partie')} importée${ok>1?'s':''}, rangée${ok>1?'s':''} dans les parties gardées. `:'')+(ko?`${pl(ko,'fichier')} illisible${ko>1?'s':''}.`:'')};
+
+// ------------------------------------------------------------ navigation
+function changerMode(m){if(!['regles','partie','replay'].includes(m))m='regles';if(m===mode)return;stop();mode=m;chiffres=m!=='partie'||indices;
+  for(const x of['regles','partie','replay']){$('p-'+x).hidden=x!==m;x===m?$('t-'+x).setAttribute('aria-current','page'):$('t-'+x).removeAttribute('aria-current')}
+  ({regles:montrerPage,partie:reprendre,replay:()=>ouvrirReplay(RG&&RG.id)})[m]()}
+addEventListener('hashchange',()=>changerMode(location.hash.slice(1)));
+addEventListener('keydown',e=>{if(dlg.open||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;
+  if(mode==='regles'){tourner(d);e.preventDefault()}else if(mode==='replay'&&RG){pas(d);e.preventDefault()}});
+majVitesse();changerMode(location.hash.slice(1));
+}
+</script>
+</body></html>
